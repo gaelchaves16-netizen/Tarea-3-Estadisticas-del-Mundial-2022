@@ -1,0 +1,142 @@
+---
+title: "Tarea 3 Gael Chaves"
+author: "Gael Chaves Leiva "
+format: html
+lang: es
+toc: true
+theme: cerulean
+---
+
+# Estadisticas del Mundial 2022
+
+```{r}
+#| label: cargar-paquetes
+#| echo: false
+#| toc: true
+#| warning: false
+#| message: false
+
+library(tidyverse)
+library(plotly)
+library(DT)
+library(scales)
+library(ggthemes)
+```
+
+```{r}
+#| label: cargar-datos
+#| echo: false
+#| toc: true
+#| warning: false
+#| message: false
+
+mundial <- read_csv("group_stats.csv")
+```
+
+# Tabla de las estadisticas de los partidos del Mundial 2022
+
+```{r}
+#| label: tabla-dt
+#| toc: true
+#| code-fold: true
+
+# Tabla de datos de los canales de Youtube
+# con las columnas Name, Subscribers, Language, Category y Country 
+
+mundial |> 
+  select(team, matches_played, wins, losses, goals_scored, goals_against) |>
+  datatable(
+  options = list(
+    pageLength = 5,
+    language = list(url = '//cdn.datatables.net/plug-ins/1.10.11/i18n/Spanish.json')
+  )
+)
+```
+
+# Relación de los goles recividos vs los goles anotados
+
+```{r}
+#| label: grafico-dispersion
+#| toc: true
+#| warning: false
+#| message: false
+#| code-fold: true
+
+grafico1 <-
+  mundial |>
+  ggplot(aes(
+    x = goals_scored,
+    y = goals_against,
+    color = wins
+  )) +
+  geom_point(aes(
+    text = paste0(
+      "Equipo: ", team, "\n",
+      "Goles anotados: ", goals_scored, "\n",
+      "Goles recibidos: ", goals_against, "\n",
+      "Victorias: ", wins
+    )
+  ),
+  size = 4) +
+  ggtitle("Goles anotados vs goles recibidos") +
+  xlab("Goles anotados") +
+  ylab("Goles recibidos") +
+  labs(color = "Victorias") +
+  scale_color_distiller(palette = "RdBu", direction = -1) +
+  theme_minimal()
+
+ggplotly(grafico1, tooltip = "text")
+```
+
+# Distribucion de los goles anotados
+
+```{r}
+#| label: histograma
+#| toc: true
+#| warning: false
+#| message: false
+#| code-fold: true
+
+grafico2 <-
+  mundial |>
+  ggplot(aes(x = goals_scored)) +
+  geom_histogram(
+    fill = "steelblue",
+    color = "black",
+    bins = 8
+  ) +
+  ggtitle("Distribucion de Goles Anotados") +
+  xlab("Goles Anotados") +
+  ylab("Frecuencia") +
+  theme_minimal()
+
+ggplotly(grafico2)
+```
+
+# Goles anotados por equipo
+
+```{r}
+#| label: grafico-barras
+#| toc: true
+#| warning: false
+#| message: false
+#| code-fold: true
+
+grafico3 <-
+  mundial |>
+  group_by(team) |>
+  summarize(
+    total_goles = sum(goals_scored)) |>
+  ggplot(aes(x = reorder(team, total_goles),
+             y = total_goles,
+             fill = team)) +
+  geom_col() +
+  ggtitle("Goles totales por equipo") +
+  xlab("Equipo") +
+  ylab("Cantidad de goles") +
+  coord_flip() +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+ggplotly(grafico3)
+```
